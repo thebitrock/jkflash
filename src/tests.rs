@@ -154,7 +154,10 @@ fn real_images() {
 }
 
 /// End to end over a pty: the real run_flash IO loop against a simulated bootloader.
-#[cfg(unix)]
+// pty-based tests run on Linux only. macOS ptys reject the baud-rate ioctl serialport uses
+// (IOSSIOSPEED: "Not a typewriter") and their tcdrain waits for the reader, which made CI hang.
+// Real serial adapters do not have either limit; the protocol logic is the same on every OS.
+#[cfg(target_os = "linux")]
 #[test]
 fn run_flash_over_pty() {
     use std::io::{Read, Write};
@@ -201,7 +204,7 @@ fn run_flash_over_pty() {
     assert!(String::from_utf8(log).unwrap().contains(" RX 06"));
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[test]
 fn run_flash_timeout_and_cancel() {
     let (mut master, mut slave) = serialport::TTYPort::pair().unwrap();
@@ -224,7 +227,7 @@ fn run_flash_timeout_and_cancel() {
 /// echoes it, turns into the bootloader (banner, NAK, ACK per block, a 0x00 glitch after every
 /// second ACK), and afterwards answers 0x1400 as the new application with `fw_after`.
 /// `app = false`: the board is already in the bootloader and ignores Modbus.
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[derive(Clone, Copy)]
 struct Board {
     model: &'static str,
@@ -235,7 +238,7 @@ struct Board {
     app: bool,
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 struct Sim {
     seen_enter: bool,
     data: Vec<u8>,
@@ -244,7 +247,7 @@ struct Sim {
     reads_before_enter: usize,
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn spawn_sim(
     mut m: serialport::TTYPort,
     b: Board,
@@ -319,7 +322,7 @@ fn spawn_sim(
 }
 
 /// The whole session as the CLI and the window run it, against every rule that protects the board.
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[test]
 fn flash_session_end_to_end() {
     use std::os::unix::fs::PermissionsExt;
