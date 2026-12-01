@@ -204,7 +204,13 @@ fn run_flash_over_pty() {
 #[cfg(unix)]
 #[test]
 fn run_flash_timeout_and_cancel() {
-    let (_master, mut slave) = serialport::TTYPort::pair().unwrap();
+    let (mut master, mut slave) = serialport::TTYPort::pair().unwrap();
+    // A silent board, but the master must still read: on macOS tcdrain (flush) on a pty blocks
+    // until the other side has read the bytes.
+    std::thread::spawn(move || {
+        let mut b = [0u8; 256];
+        loop { if std::io::Read::read(&mut master, &mut b).is_err() { std::thread::sleep(Duration::from_millis(5)) } }
+    });
     let t = Timeouts { start: Duration::from_millis(300), block: Duration::from_millis(300), ..Default::default() };
     let e = run_flash(&mut slave, 1, &[1; 200], &mut vec![], &t, &mut |_| {}, &mut |_, _| {}, &|| false).unwrap_err();
     assert!(e.starts_with("timeout after 0/2"), "{e}");
