@@ -17,36 +17,40 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, name: linux-x86_64 }
-          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, name: linux-arm64 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-x86_64 }
-          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
-          - { os: macos-latest, target: x86_64-apple-darwin, name: macos-x86_64 }
+          - { os: ubuntu-22.04, targets: 'x86_64-unknown-linux-gnu:linux-x86_64' }
+          - { os: ubuntu-22.04-arm, targets: 'aarch64-unknown-linux-gnu:linux-arm64' }
+          - { os: windows-latest, targets: 'x86_64-pc-windows-msvc:windows-x86_64' }
+          # One macOS job builds both: the hosted macOS pool is often short of runners, and a
+          # second queued job was repeatedly dropped ("not acquired by Runner").
+          - { os: macos-latest, targets: 'aarch64-apple-darwin:macos-arm64 x86_64-apple-darwin:macos-x86_64' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.target }}
+      - run: rustup update stable && rustup default stable
       - run: cargo test --locked -- --test-threads=1
         timeout-minutes: 6
-      - run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: package
+      - name: build and package
         shell: bash
         run: |
           v=${GITHUB_REF_NAME//\//-}
-          d=jkflash-$v-${{ matrix.name }}
-          mkdir "$d"
-          cp -r README.md LICENSE docs "$d"/
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp target/${{ matrix.target }}/release/jkflash.exe "$d"/
-            7z a "$d.zip" "$d" >/dev/null
-          else
-            cp target/${{ matrix.target }}/release/jkflash "$d"/
-            tar czf "$d.tar.gz" "$d"
-          fi
+          for tn in ${{ matrix.targets }}; do
+            t=${tn%%:*}; d=jkflash-$v-${tn##*:}
+            rustup target add "$t"
+            cargo build --release --locked --target "$t"
+            mkdir "$d"
+            cp -r README.md LICENSE docs "$d"/
+            if [ "$RUNNER_OS" = Windows ]; then
+              cp "target/$t/release/jkflash.exe" "$d"/
+              7z a "$d.zip" "$d" >/dev/null
+            else
+              cp "target/$t/release/jkflash" "$d"/
+              tar czf "$d.tar.gz" "$d"
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.name }}
+          name: build-${{ matrix.os }}
           path: jkflash-*.*
   release:
     if: startsWith(github.ref, 'refs/tags/v')
