@@ -27,7 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.target }}
-      - run: cargo test --locked
+      - run: cargo test --locked -- --test-threads=1
+        timeout-minutes: 6
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: package
         shell: bash
