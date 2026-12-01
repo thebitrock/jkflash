@@ -1,7 +1,16 @@
 # jkflash
 
-JK-PB (JK-BMS PB series) firmware flasher over RS485 for Linux, Windows and macOS: native window
-(English / Українська, with a step-by-step guide beside the form) and a CLI.
+JK-BMS firmware flasher over RS485 for Linux, Windows and macOS: a native window (English /
+Українська, with the step-by-step guide beside the form) and a command line.
+
+**User guide with screenshots:** [English](docs/user-guide.md) · [Українська](docs/user-guide.uk.md)
+
+![jkflash window](docs/img/en-device.png)
+
+| Family | Status |
+|---|---|
+| JK-PB (PB1A/PB2A 16S, V15 and V19 hardware) | supported, not verified on a device |
+| other JK-BMS families (BD, B1A/B2A smart BMS, balancers) | not yet: no published firmware files and no known update protocol |
 
 > **Not verified on a device yet.** A failed or wrong update can brick the BMS. Use it only on a
 > spare board you can afford to lose, never on a battery you depend on. No warranty (MIT license).

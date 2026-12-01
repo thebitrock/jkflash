@@ -2,6 +2,9 @@
 name = "jkflash"
 version = "0.1.0"
 edition = "2024"
+description = "JK-BMS firmware flasher over RS485 (window and CLI). Not verified on a device yet."
+license = "MIT"
+repository = "https://github.com/thebitrock/jkflash"
 
 [dependencies]
 aes = "0.9.4"

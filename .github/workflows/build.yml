@@ -36,7 +36,7 @@ jobs:
           v=${GITHUB_REF_NAME//\//-}
           d=jkflash-$v-${{ matrix.name }}
           mkdir "$d"
-          cp README.md LICENSE "$d"/
+          cp -r README.md LICENSE docs "$d"/
           if [ "$RUNNER_OS" = Windows ]; then
             cp target/${{ matrix.target }}/release/jkflash.exe "$d"/
             7z a "$d.zip" "$d" >/dev/null

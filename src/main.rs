@@ -1,4 +1,4 @@
-//! jkflash: JK-PB firmware flasher over RS485. NOT verified on a device yet.
+//! jkflash: JK-BMS firmware flasher over RS485 (JK-PB family supported). NOT verified on a device yet.
 //! Only flash a board you can afford to brick — never a battery you depend on.
 
 use jkflash::*;

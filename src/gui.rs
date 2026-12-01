@@ -677,8 +677,8 @@ impl App {
                      l.t("Flash", "Прошити"), Some(ACCENT), Some(l.t("Cancel", "Скасувати")))
                 }
                 Dialog::ConfirmCancel => (l.t("Stop the update?", "Зупинити оновлення?").into(),
-                    l.t("Blocks have already been written. Stopping now leaves the board without a complete application: it will stay in the bootloader until you flash it again (with checks skipped).",
-                        "Частину блоків уже записано. Якщо зупинити зараз, плата залишиться без повної програми і буде в завантажувачі, доки ви не прошиєте її знову (з пропуском перевірок).").into(),
+                    l.t("Blocks have already been written. Stopping now leaves the board without a complete application: it will stay in the bootloader until you flash it again (if it no longer answers, with the override 'The device does not answer').",
+                        "Частину блоків уже записано. Якщо зупинити зараз, плата залишиться без повної програми і буде в завантажувачі, доки ви не прошиєте її знову (якщо вона не відповідає — з винятком «Пристрій не відповідає»).").into(),
                     l.t("Stop update", "Зупинити"), Some(DESTRUCTIVE), Some(l.t("Continue update", "Продовжити оновлення"))),
                 Dialog::CloseBlocked => (l.t("An update is in progress", "Триває оновлення").into(),
                     l.t("Closing the window now would interrupt it and leave the board without a complete application. Wait until the update finishes.",
@@ -780,7 +780,13 @@ impl App {
             a.checklist = [true; 3];
         };
         if t == 0 {
-            self.lang = if S[k].starts_with("uk") { Lang::Uk } else { Lang::En };
+            // JKFLASH_SHOTS_LANG=en|uk takes every state in one language (the user guide uses both).
+            self.lang = match std::env::var("JKFLASH_SHOTS_LANG").as_deref() {
+                Ok("uk") => Lang::Uk,
+                Ok("en") => Lang::En,
+                _ if S[k].starts_with("uk") => Lang::Uk,
+                _ => Lang::En,
+            };
             match S[k] {
                 "empty" => self.ports.clear(),
                 "image" => {
