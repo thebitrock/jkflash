@@ -51,7 +51,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.os }}
-          path: jkflash-*.*
+          path: |
+            jkflash-*.tar.gz
+            jkflash-*.zip
+          if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -62,12 +65,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
-      - run: sha256sum jkflash-* > SHA256SUMS && cat SHA256SUMS
+      - run: sha256sum jkflash-*.tar.gz jkflash-*.zip > SHA256SUMS && cat SHA256SUMS
       - env:
           GH_TOKEN: ${{ github.token }}
         # pre-release until the tool has been verified on a real device
         run: |
-          gh release create "$GITHUB_REF_NAME" jkflash-* SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+          gh release create "$GITHUB_REF_NAME" jkflash-*.tar.gz jkflash-*.zip SHA256SUMS --repo "$GITHUB_REPOSITORY" \
             --prerelease --title "jkflash $GITHUB_REF_NAME" --notes "Built by GitHub Actions from the tagged source.
 
           **Not verified on a device yet.** A failed or wrong update can brick the BMS: use it only on a spare board. See the README for the checks the tool makes and the platform notes (unsigned binaries; Linux needs glibc 2.35+)."
