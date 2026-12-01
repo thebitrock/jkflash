@@ -1,0 +1,67 @@
+# Tests and builds every target on each push. A tag v* also publishes a GitHub release, but only
+# after all targets succeeded (needs: build), so a release never lacks a platform.
+# Linux uses glibc, not static musl: the window loads the system GL/Wayland/X11 libraries with
+# dlopen, which a static musl binary cannot do. ubuntu-22.04 keeps the glibc floor at 2.35.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, name: linux-x86_64 }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, name: linux-arm64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-x86_64 }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: macos-x86_64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable && rustup target add ${{ matrix.target }}
+      - run: cargo test --locked
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: package
+        shell: bash
+        run: |
+          v=${GITHUB_REF_NAME//\//-}
+          d=jkflash-$v-${{ matrix.name }}
+          mkdir "$d"
+          cp README.md LICENSE "$d"/
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp target/${{ matrix.target }}/release/jkflash.exe "$d"/
+            7z a "$d.zip" "$d" >/dev/null
+          else
+            cp target/${{ matrix.target }}/release/jkflash "$d"/
+            tar czf "$d.tar.gz" "$d"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: jkflash-*.*
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: sha256sum jkflash-* > SHA256SUMS && cat SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        # pre-release until the tool has been verified on a real device
+        run: |
+          gh release create "$GITHUB_REF_NAME" jkflash-* SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --prerelease --title "jkflash $GITHUB_REF_NAME" --notes "Built by GitHub Actions from the tagged source.
+
+          **Not verified on a device yet.** A failed or wrong update can brick the BMS: use it only on a spare board. See the README for the checks the tool makes and the platform notes (unsigned binaries; Linux needs glibc 2.35+)."
